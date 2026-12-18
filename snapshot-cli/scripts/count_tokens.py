@@ -23,12 +23,8 @@ def main() -> int:
     )
     parser.add_argument("files", nargs="+", type=Path, metavar="FILE")
     tokenizer = parser.add_mutually_exclusive_group()
-    tokenizer.add_argument(
-        "--model", help="use the tokenizer mapped to an OpenAI model"
-    )
-    tokenizer.add_argument(
-        "--encoding", help="use a named tiktoken encoding (default: o200k_base)"
-    )
+    tokenizer.add_argument("--model", help="use the tokenizer mapped to an OpenAI model")
+    tokenizer.add_argument("--encoding", help="use a named tiktoken encoding (default: o200k_base)")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="emit one JSON object")
     output.add_argument(

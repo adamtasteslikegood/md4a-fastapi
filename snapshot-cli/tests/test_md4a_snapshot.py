@@ -4,9 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-pytest.importorskip(
-    "md4a.client", reason="snapshot CLI requires md4a-fastapi[server]==0.2.0"
-)
+pytest.importorskip("md4a.client", reason="snapshot CLI requires md4a-fastapi[server]==0.2.0")
 from scripts import md4a_snapshot as cli
 
 

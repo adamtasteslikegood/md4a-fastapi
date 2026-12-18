@@ -39,9 +39,7 @@ async def fetch_html(probe: MarkdownForAgentsClient, url: str) -> tuple[str, str
     # host restrictions, address pinning, and proxy handling on fallback.
     async with httpx.AsyncClient(
         transport=(
-            None
-            if probe.allow_private_addresses
-            else _RoutingTransport(probe._direct_transport)
+            None if probe.allow_private_addresses else _RoutingTransport(probe._direct_transport)
         ),
         timeout=probe.timeout,
         follow_redirects=False,
@@ -85,11 +83,7 @@ class Snapshot:
 
 
 def component(value: str) -> str:
-    if (
-        not value
-        or value.startswith(".")
-        or any(c in "/\\" or not c.isprintable() for c in value)
-    ):
+    if not value or value.startswith(".") or any(c in "/\\" or not c.isprintable() for c in value):
         raise ValueError(f"invalid snapshot path component {value!r}")
     return value
 
@@ -114,9 +108,7 @@ def remote_snapshot(url: str, kind: str, content: str) -> Snapshot:
             return value
         return value + (".md" if kind == MARKDOWN_TYPE else ".html")
 
-    return Snapshot(
-        Path(host, *parts), with_extension(name), content, with_extension(leaf)
-    )
+    return Snapshot(Path(host, *parts), with_extension(name), content, with_extension(leaf))
 
 
 async def load_source(probe: MarkdownForAgentsClient, source: str) -> Snapshot:
@@ -179,9 +171,7 @@ def make_folder(root: Path, route: Path, fresh: bool) -> Path:
     return folder
 
 
-def save_snapshot(
-    folder: Path, name: str, content: str, overwrite: bool = False
-) -> Path:
+def save_snapshot(folder: Path, name: str, content: str, overwrite: bool = False) -> Path:
     target = folder / component(name)
     # Publish only complete files, including when multiple pulls race for a name.
     with tempfile.TemporaryDirectory(dir=folder, prefix=".snapshot-") as staging:
@@ -267,18 +257,12 @@ def prompt(message: str) -> str:
         ) from None
 
 
-def destination(
-    args: argparse.Namespace, source: str, item: Snapshot
-) -> tuple[Path, bool]:
+def destination(args: argparse.Namespace, source: str, item: Snapshot) -> tuple[Path, bool]:
     route = item.folder
     fresh = args.layout == "per-source"
     if args.layout == "flat":
         route = Path()
-    elif (
-        fresh
-        and not item.name.startswith("index.")
-        and route.name != Path(item.name).stem
-    ):
+    elif fresh and not item.name.startswith("index.") and route.name != Path(item.name).stem:
         route /= Path(item.name).stem
     if source in args.routes:
         route, fresh = args.routes[source]
@@ -309,11 +293,7 @@ async def collect(args: argparse.Namespace) -> tuple[list[Path], bool]:
             route, fresh = destination(args, source, item)
             name = item.name if route.parts else item.flat_name
             if args.confirm:
-                policy = (
-                    "replace duplicates"
-                    if args.overwrite_duplicates
-                    else "number duplicates"
-                )
+                policy = "replace duplicates" if args.overwrite_duplicates else "number duplicates"
                 if fresh:
                     policy += ", create a new folder"
                 proposed = args.root_save_dir / route / name
@@ -392,9 +372,7 @@ def main() -> int:
         help="confirm each save (default: interactive mode only)",
     )
     output = parser.add_mutually_exclusive_group()
-    output.add_argument(
-        "--quiet", "-q", action="store_true", help="suppress routine output"
-    )
+    output.add_argument("--quiet", "-q", action="store_true", help="suppress routine output")
     output.add_argument(
         "--verbose", "-v", action="store_true", help="print source and serving details"
     )
@@ -440,9 +418,7 @@ def main() -> int:
         if failed:
             return 1
     if args.serve is None:
-        args.serve = any(
-            LOCAL_TYPES[path.suffix.lower()] == "text/html" for path in saved
-        )
+        args.serve = any(LOCAL_TYPES[path.suffix.lower()] == "text/html" for path in saved)
     if args.serve:
         if not root.is_dir():
             parser.error(f"serve directory does not exist: {root}")
