@@ -95,7 +95,7 @@ def test_converts_and_caches_html() -> None:
 )
 def test_other_requests_pass_through_unchanged(accept: str, method: str) -> None:
     store = MemoryStore()
-    response = call(wrap(page(), store=store), accept=accept, method=method)
+    response = call(wrap(page(), store=store, vary_html=False), accept=accept, method=method)
     assert response.one("Content-Type") == "text/html; charset=utf-8"
     assert response.body == b"<h1>Hello</h1><p>Agent world</p>"
     assert response.all("Vary") == []
@@ -140,7 +140,7 @@ def test_unconvertible_responses_pass_through_uncached(
 ) -> None:
     store = MemoryStore()
     direct = call(app)
-    response = call(wrap(app, store=store))
+    response = call(wrap(app, store=store, vary_html=False))
     assert (response.status, response.headers, response.body) == (
         direct.status,
         direct.headers,
@@ -324,12 +324,15 @@ def test_cache_key_leaves_path_segment_characters_unescaped() -> None:
 
 def test_submodules_are_attributes_of_the_package_without_an_explicit_import() -> None:
     script = (
-        "import sys, md4a\n"
+        "import importlib.util, sys, md4a\n"
         "assert md4a.store.MemoryStore is md4a.MemoryStore\n"
         "assert md4a.wsgi.MarkdownForAgentsWSGIMiddleware\n"
         "loaded = {'fastapi', 'starlette', 'httpx', 'uvicorn'} & set(sys.modules)\n"
         "assert not loaded, loaded\n"
-        "assert md4a.client.MarkdownForAgentsClient and md4a.middleware.add_md4a\n"
+        "assert md4a.middleware.add_md4a\n"
+        # md4a.client needs the server extra, which a base install leaves out.
+        "if importlib.util.find_spec('httpx'):\n"
+        "    assert md4a.client.MarkdownForAgentsClient\n"
     )
     subprocess.run([sys.executable, "-c", script], check=True)
 
