@@ -1,0 +1,9 @@
+Use case: ads-marketing
+Asset type: GitHub repository social preview and reusable README/PyPI informational header.
+Input image: repository-open-graph-template.png is a reference for 2:1 canvas proportions and generous safe margins only. Its guide lines, GitHub logo and instructional text are not content to reproduce.
+Create a polished 1280x640 landscape developer-library social card for md4a-fastapi. Keep every important element at least 80 pixels from the edges, matching the template safe area. Crisp editorial typography, restrained modern technical aesthetic, clear at thumbnail size. Use a dark ink background, white typography, and a restrained fresh teal accent supporting the FastAPI context. Main title very large: "md4a-fastapi". Supporting description: "Markdown for Agents". One smaller sentence: "Serve Markdown from your existing web routes."
+An elegant compact visual beneath or beside the headline illustrates HTTP negotiation using two clean code panels with a connecting arrow. Exact panel text: "Accept: text/markdown" and "# Hello agents". Bottom feature line exact text: "FastAPI / ASGI  •  Flask / WSGI  •  Discovery & caching". Small discreet status label: "EARLY ALPHA".
+Flat graphic artwork, refined spacing, high contrast, no photoreal objects, no robots, no extraneous text, no GitHub logo, no PyPI availability or installation claims, no template guides. Spell md4a-fastapi exactly. Output a finished full-bleed card, not a mockup.
+
+Generation mode: built-in image_gen.
+Reference: repository-open-graph-template.png supplied by the user.
