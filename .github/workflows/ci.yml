@@ -53,9 +53,32 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
+  base-install:
+    name: Base install (no extras)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install the package without extras
+        run: python -m pip install --upgrade pip && python -m pip install . pytest
+      - name: Check the server dependencies are not installed
+        run: >-
+          python -c "import importlib.util, sys;
+          found = [m for m in ('httpx', 'uvicorn') if importlib.util.find_spec(m)];
+          sys.exit(f'server dependencies installed: {found}' if found else 0)"
+      - name: Run the WSGI middleware tests
+        run: python -m pytest -q tests/test_wsgi.py
+      - name: Check the md4a command names the server extra
+        run: md4a fetch https://example.com/ 2>&1 | grep -F "md4a-fastapi[server]"
+
   package:
     name: Build package
-    needs: [lint, test]
+    needs: [lint, test, base-install]
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -68,9 +91,18 @@ jobs:
       - name: Install build tools
         run: python -m pip install --upgrade build twine
       - name: Build distributions
-        run: python -m build
+        run: python -m build && python -m build meta/md4a --outdir dist
       - name: Validate distributions
         run: python -m twine check dist/*
+      - name: Install the md4a alias with the built md4a-fastapi
+        # -I keeps the checkout off sys.path, so md4a must come from the venv.
+        run: |
+          python -m venv /tmp/alias
+          /tmp/alias/bin/pip install dist/md4a-*.whl dist/md4a_fastapi-*.whl
+          probe='import md4a, sysconfig; from md4a import MarkdownForAgentsWSGIMiddleware, add_md4a; assert md4a.__file__.startswith(sysconfig.get_path("purelib")), md4a.__file__'
+          /tmp/alias/bin/python -I -c "$probe"
+          /tmp/alias/bin/pip uninstall --yes md4a
+          /tmp/alias/bin/python -I -c "$probe"
       - name: Upload distributions
         uses: actions/upload-artifact@v7
         with:

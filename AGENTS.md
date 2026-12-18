@@ -13,7 +13,11 @@ and stores verified or converted Markdown in memory or on disk.
 - Python import and CLI: `md4a`
 - Runtime: Python 3.11 through 3.14
 - Framework: FastAPI/Starlette ASGI; a WSGI middleware covers Flask and similar apps
-- Build backend: Hatchling
+- Build backend: Hatchling; the version is read from `md4a/__init__.py`
+- Dependencies: the base install is what the middlewares need (`beautifulsoup4`,
+  `markdownify`, `fastapi`). The `server` extra adds `httpx`, `anyio`, and `uvicorn` for
+  `client`, `app`, and `cli`. Keep server-only imports out of the middleware modules;
+  CI's base-install job checks this.
 - License: MIT
 
 ## Repository map
@@ -23,18 +27,25 @@ and stores verified or converted Markdown in memory or on disk.
 - `md4a/wsgi.py` — `MarkdownForAgentsWSGIMiddleware`, the same behavior for WSGI
   applications. It must not import FastAPI, Starlette, or httpx.
 - `md4a/_negotiation.py` — framework-neutral `Accept` parsing, charset lookup, `Vary`
-  merging, and the HTML representation headers; shared by both middlewares.
+  merging, the HTML representation headers, and HTML-to-Markdown conversion (content
+  and strip selectors, `escape_misc`, literal code spans, frontmatter, JSON-LD); shared
+  by both middlewares.
 - `md4a/client.py` — requests remote URLs with `Accept: text/markdown`; validates
   schemes, redirects, host allowlists, status codes, media type, and response size.
 - `md4a/store.py` — `MemoryStore`, filesystem-backed `FileStore`, and the store protocol.
   Both stores support `ttl`, `delete`, and `clear`; the protocol itself is `get`/`put`.
 - `md4a/app.py` — standalone FastAPI application with `/health` and `/fetch`.
 - `md4a/cli.py` — `md4a fetch` and `md4a serve` commands.
+- `md4a/_extras.py` — the error raised when `client`, `app`, or `cli` is used without
+  the `server` extra installed.
 - `md4a/__init__.py` — public exports, loaded on first use so that `md4a.wsgi` does not
   pull in the ASGI stack, and the canonical runtime `__version__`.
 - `tests/` — unit and integration-style tests using pytest and FastAPI TestClient.
 - `.github/workflows/` — CI, CodeQL, and PyPI publishing automation.
 - `README.md`, `QUICKSTART.md` — user installation and usage documentation.
+- `CHANGELOG.md` — release notes; add user-visible changes under `Unreleased`.
+- `meta/md4a/` — the `md4a` distribution: no code, depends on `md4a-fastapi==<same
+  version>`. `tests/test_md4a_alias.py` keeps its version, pins, and extras in step.
 - `CONTRIBUTING.md`, `SECURITY.md` — contributor and vulnerability guidance.
 
 ## Request and content flow
@@ -46,6 +57,9 @@ For middleware requests:
 3. Otherwise, the wrapped application runs normally.
 4. Successful HTML may be converted to Markdown and cached.
 5. Existing Markdown is cached; JSON and other response types pass through unchanged.
+6. Every `GET`/`HEAD` response that is HTML or Markdown, converted or not, carries
+   `Vary: Accept` (merged, `Vary: *` kept) unless `vary_html=False`, so shared caches
+   keep the representations apart. See README "Caching and CDNs".
 
 For remote discovery, only a response whose media type is exactly `text/markdown`
 is considered available. Do not infer availability merely because a body resembles
@@ -153,11 +167,17 @@ API token.
 
 Before a release:
 
-1. Confirm the PyPI Trusted Publisher matches owner `adamtasteslikegood`, repository
-   `md4a-fastapi`, workflow `publish.yml`, and environment `pypi`.
-2. Update both version declarations and release notes.
+1. Confirm the PyPI Trusted Publishers for both `md4a-fastapi` and `md4a` match owner
+   `adamtasteslikegood`, repository `md4a-fastapi`, workflow `publish.yml`, and
+   environment `pypi`.
+2. In a `release/vX.Y.Z` pull request, set `__version__` in `md4a/__init__.py` (the
+   build reads the version from there), set the same version and `==X.Y.Z` pins in
+   `meta/md4a/pyproject.toml`, and move the `CHANGELOG.md` `Unreleased` entries
+   under a dated `## [X.Y.Z]` heading.
 3. Run the complete local suite and confirm required PR checks and security scans.
-4. Merge through protected `main`, then publish the GitHub Release.
+4. Merge through protected `main`, then publish a GitHub Release with a new tag
+   `vX.Y.Z` targeting `main`. `publish.yml` rejects commits not on `main` and tags
+   that do not match `__version__`; the `pypi` environment waits for approval.
 5. Verify the actual PyPI project, artifacts, metadata, and installation afterward.
 
 ## Documentation maintenance
