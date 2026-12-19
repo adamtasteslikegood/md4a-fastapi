@@ -7,6 +7,11 @@ the API.
 
 ## [Unreleased]
 
+### Added
+
+- Set `frontmatter="extended"` on ASGI or WSGI conversions to include a publisher's
+  canonical or Open Graph URL and fall back to the HTML title. Boolean modes are unchanged.
+
 ## [0.2.0] - 2026-10-18
 
 ### Changed

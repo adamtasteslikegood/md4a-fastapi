@@ -188,6 +188,12 @@ add_md4a(
   `<meta name="description">` win over `og:title` and `og:description`, and `image`
   comes from `og:image`. Only fields with a value are written, and there is no block
   when none are. Values are quoted, so page text cannot add YAML keys.
+- `frontmatter="extended"` keeps those fields and falls back to `<title>` when
+  neither title meta tag has a value. It adds `url` from the first usable
+  `<link rel="canonical" href="…">`, then `og:url`. Only absolute HTTP(S) URLs
+  without embedded credentials are considered. No request URL is inferred and
+  relative links in the body are not rewritten. Treat the URL as page metadata,
+  not as a trusted destination. This mode extends Cloudflare's three fields.
 - `json_ld=True` ends the Markdown with each valid
   `<script type="application/ld+json">` block from the page, such as Recipe or Article
   schema, as a fenced `json` block. Invalid JSON, `NaN`/`Infinity`, and data nested too
@@ -201,6 +207,22 @@ add_md4a(
 Frontmatter and JSON-LD are read from the whole document, so `<head>` metadata is
 kept even with `content_selector`. They apply to converted HTML only; provider,
 cached, and application-authored Markdown is served as it is.
+
+For example, with `frontmatter="extended"`, a saved response can identify its
+source even when the HTTP headers are gone:
+
+```markdown
+---
+title: "Momos"
+url: "https://example.org/recipes/momos"
+---
+
+# Momos
+```
+
+Keep usage policy in the `Content-Signal` HTTP header. For a context budget,
+count the final Markdown with the target model's tokenizer. Neither value is a
+standard YAML field in Cloudflare's format.
 
 ## Flask and other WSGI applications
 

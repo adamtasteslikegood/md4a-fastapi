@@ -9,10 +9,13 @@ import json
 import re
 from collections.abc import Sequence
 from email.message import Message as EmailMessage
-from typing import Any
+from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 from markdownify import MarkdownConverter
+
+Frontmatter = bool | Literal["extended"]
 
 # A tag name no page uses; markdownify calls convert_<name> for it.
 _LITERAL_TAG = "md4aliteral"
@@ -152,7 +155,29 @@ def _meta_content(soup: BeautifulSoup, attribute: str, value: str) -> str | None
     return None
 
 
-def _frontmatter(soup: BeautifulSoup) -> str:
+def _source_url(soup: BeautifulSoup) -> str | None:
+    """Keep a publisher-declared URL, never one inferred from a request's Host."""
+    sources = (
+        ('link[rel~="canonical" i][href]', "href"),
+        ('meta[property="og:url" i][content]', "content"),
+    )
+    for selector, attr in sources:
+        for element in soup.select(selector):
+            value = str(element[attr]).strip()
+            if not value or re.search(r"[\s\x00-\x1f\x7f\\]", value):
+                continue
+            try:
+                url = urlsplit(value)
+                # Accessing port validates its syntax and range.
+                _ = url.port
+            except ValueError:
+                continue
+            if url.scheme in {"http", "https"} and url.hostname and url.username is None:
+                return value
+    return None
+
+
+def _frontmatter(soup: BeautifulSoup, *, extended: bool) -> str:
     """YAML frontmatter from the page's meta tags, as Cloudflare's Markdown for Agents emits.
 
     Standard meta tags win over Open Graph ones whatever their order. Values are
@@ -166,6 +191,10 @@ def _frontmatter(soup: BeautifulSoup) -> str:
         or _meta_content(soup, "property", "og:description"),
         "image": _meta_content(soup, "property", "og:image"),
     }
+    if extended:
+        if not fields["title"] and soup.title:
+            fields["title"] = " ".join(soup.title.get_text().split())
+        fields["url"] = _source_url(soup)
     lines = [
         f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in fields.items() if value
     ]
@@ -207,7 +236,7 @@ def html_to_markdown(
     strip_selectors: Sequence[str] = (),
     escape_misc: bool = False,
     literal_selectors: Sequence[str] = (),
-    frontmatter: bool = False,
+    frontmatter: Frontmatter = False,
     json_ld: bool = False,
 ) -> str:
     """Convert an HTML document to Markdown, optionally only part of it.
@@ -228,7 +257,8 @@ def html_to_markdown(
     ``frontmatter`` prepends YAML frontmatter (``title``, ``description``,
     ``image``) from the page's meta tags, and ``json_ld`` appends each JSON-LD
     script as a fenced ``json`` block, in the layout of Cloudflare's Markdown for
-    Agents. Both read the whole document, whatever the selectors keep.
+    Agents. Set ``frontmatter="extended"`` for a title element fallback and
+    canonical or Open Graph URL. Both options read the whole document.
     """
     body = _convert_body(
         html,
@@ -240,7 +270,7 @@ def html_to_markdown(
     if not frontmatter and not json_ld:
         return body
     document = BeautifulSoup(html, "html.parser")
-    head = _frontmatter(document) if frontmatter else ""
+    head = _frontmatter(document, extended=frontmatter == "extended") if frontmatter else ""
     tail = _json_ld_blocks(document) if json_ld else []
     if not head and not tail:
         return body
