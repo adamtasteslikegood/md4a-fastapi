@@ -194,6 +194,9 @@ add_md4a(
   without embedded credentials are considered. No request URL is inferred and
   relative links in the body are not rewritten. Treat the URL as page metadata,
   not as a trusted destination. This mode extends Cloudflare's three fields.
+  Stored Markdown is keyed by path and query, not by this setting: when you change
+  `frontmatter`, start with an empty store or invalidate its entries, or hits keep
+  the previous frontmatter (see [body-only caching](#body-only-caching)).
 - `json_ld=True` ends the Markdown with each valid
   `<script type="application/ld+json">` block from the page, such as Recipe or Article
   schema, as a fenced `json` block. Invalid JSON, `NaN`/`Infinity`, and data nested too

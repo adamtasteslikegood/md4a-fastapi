@@ -63,6 +63,13 @@ def declared_charset(content_type: str) -> str:
     return message.get_content_charset() or "utf-8"
 
 
+def checked_frontmatter(value: Frontmatter) -> Frontmatter:
+    """A frontmatter mode, refused if a typo would silently pick another mode."""
+    if value is not True and value is not False and value != "extended":
+        raise ValueError('frontmatter must be True, False, or "extended"')
+    return value
+
+
 def checked_content_signal(value: str | None) -> str | None:
     """A Content-Signal header value, refused if it could split the header."""
     if value is not None and any(char in value for char in "\r\n\0"):

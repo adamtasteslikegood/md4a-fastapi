@@ -432,3 +432,17 @@ def test_applications_signal_is_cached_as_usual_without_a_fallback() -> None:
     store = MemoryStore()
     wsgi_request(MarkdownForAgentsWSGIMiddleware(app, store=store))
     assert set(store.data) == {"/"}
+
+
+@pytest.mark.parametrize("mode", ["Extended", "true", "", 2, None])
+def test_unknown_frontmatter_modes_are_refused_on_both_adapters(mode: Any) -> None:
+    with pytest.raises(ValueError, match="frontmatter"):
+        MarkdownForAgentsMiddleware(FastAPI(), frontmatter=mode)
+    with pytest.raises(ValueError, match="frontmatter"):
+        MarkdownForAgentsWSGIMiddleware(wsgi_page(), frontmatter=mode)
+
+
+@pytest.mark.parametrize("mode", [True, False, "extended"])
+def test_supported_frontmatter_modes_are_kept(mode: Any) -> None:
+    assert MarkdownForAgentsMiddleware(FastAPI(), frontmatter=mode).frontmatter == mode
+    assert MarkdownForAgentsWSGIMiddleware(wsgi_page(), frontmatter=mode).frontmatter == mode
