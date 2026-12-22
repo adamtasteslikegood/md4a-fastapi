@@ -7,8 +7,9 @@ command has separate `fetch` and `serve` commands for the discovery service.
 ## First run
 
 From the repository root, create a dedicated Python 3.11+ environment for the
-wrapper. This checkout declares library version `0.1.0`; the wrapper targets
-`0.2.0` and uses that version's internal HTTP routing API for HTML fallback.
+wrapper. It targets the released library version `0.2.0`, not this checkout, and
+uses that version's internal HTTP routing API for HTML fallback. The `Snapshot CLI`
+job in CI installs the same pin and runs the same tests.
 
 ```sh
 cd snapshot-cli
@@ -45,6 +46,20 @@ and exit for both. To reopen existing snapshots without fetching them again:
 .venv/bin/python scripts/md4a_snapshot.py --serve --root-serve-from-dir snapshots
 curl -H 'Accept: text/markdown' http://127.0.0.1:8000/example.com/
 ```
+
+**Exit status.** The status says whether the pulls worked, not whether a site serves
+Markdown. To tell the two apart, look at the extension of the saved file (`.md` for
+native Markdown, `.html` for a fallback) or run `md4a fetch URL`.
+
+| Status | Meaning |
+| --- | --- |
+| `0` | Every source was saved (or declined at a prompt), as Markdown or HTML. If the server started, this is returned once it stops. |
+| `1` | At least one source failed, or the save directory could not be created. Nothing is served. |
+| `2` | Invalid command-line options. |
+| `3` | The snapshots were saved, but the server could not start, for example because the port is in use. |
+
+A snapshot holds the page body only. Response headers, including a publisher's
+`Content-Signal` policy, are neither saved nor served again.
 
 **Default layout.** The final URL after redirects determines the folder. Each
 hostname (including subdomain and explicit port) gets a directory. A trailing
@@ -102,8 +117,16 @@ responses use a sandbox policy that disables scripts and external assets.
 | Change the inputs or HTML fallback | In [md4a_snapshot.py](scripts/md4a_snapshot.py), `load_source` handles local reads and native Markdown discovery. `fetch_html` handles an HTTP 406 or a successful probe without Markdown. When changing this path, preserve per-hop destination checks and the response size limit. |
 | Change grouping or duplicate handling | In the same script, `remote_snapshot` maps a final URL to a folder and filename. `destination` applies layout and route options. `save_snapshot` publishes the file and handles filename collisions. |
 | Change what a directory URL serves | `create_app` selects a file from the serve root using `index_order`. It hands the file response to the installed md4a middleware for Markdown negotiation. The checkout's [ASGI middleware](../md4a/middleware.py) is the corresponding library implementation. |
-| Verify a change | The [wrapper tests](tests/test_md4a_snapshot.py) exercise repeat pulls, negotiation, layouts, prompts, and separate save and serve roots. Run them from `snapshot-cli/`. The parent project's default pytest collection targets its own `tests/` directory. |
+| Verify a change | The [wrapper tests](tests/test_md4a_snapshot.py) exercise repeat pulls, negotiation, layouts, prompts, the HTML fallback, exit statuses, and separate save and serve roots. The [token counter tests](tests/test_count_tokens.py) use a stand-in tokenizer, so they need no download. Run both from `snapshot-cli/`. The parent project's default pytest collection targets its own `tests/` directory. |
 
 [count_tokens.py](scripts/count_tokens.py) is an independent utility for measuring
 saved text. It uses the optional `tiktoken` dependency. The snapshot CLI can run
-without it.
+without it. To measure a converted page, save the Markdown the server returns:
+
+```sh
+curl -H 'Accept: text/markdown' http://127.0.0.1:8000/example.com/ > page.md
+.venv/bin/python -m pip install tiktoken
+.venv/bin/python scripts/count_tokens.py page.md
+```
+
+The first run downloads the tokenizer's vocabulary.

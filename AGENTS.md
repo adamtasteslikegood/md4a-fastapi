@@ -46,6 +46,10 @@ and stores verified or converted Markdown in memory or on disk.
 - `CHANGELOG.md` — release notes; add user-visible changes under `Unreleased`.
 - `meta/md4a/` — the `md4a` distribution: no code, depends on `md4a-fastapi==<same
   version>`. `tests/test_md4a_alias.py` keeps its version, pins, and extras in step.
+- `snapshot-cli/` — checkout-only tool that saves pages and serves them through md4a. It
+  is in neither distribution, targets a pinned release, and has its own tests; run them
+  from that directory as its README describes. Root pytest does not collect them.
+- `assets/social/` — the repository's social card and the prompt that produced it.
 - `CONTRIBUTING.md`, `SECURITY.md` — contributor and vulnerability guidance.
 
 ## Request and content flow
@@ -148,7 +152,8 @@ Required GitHub checks are:
 ## CI, security, and dependency automation
 
 - `ci.yml` runs on PRs and pushes to `main` and `dev`, and on manual dispatch. It checks
-  Ruff lint/format, tests Python 3.11–3.14, builds wheel/sdist artifacts, and runs Twine.
+  Ruff lint/format, tests Python 3.11–3.14, runs the `snapshot-cli/` tests
+  against its pinned release, builds wheel/sdist artifacts, and runs Twine.
 - `codeql.yml` scans PRs and pushes to `main` and `dev`, runs weekly, and supports manual
   dispatch.
 - `dependabot.yml` checks pip and GitHub Actions dependencies every Monday.

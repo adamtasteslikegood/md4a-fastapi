@@ -16,6 +16,7 @@ import httpx
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
+
 from md4a import add_md4a
 from md4a.client import MarkdownForAgentsClient, _RoutingTransport
 
@@ -337,7 +338,9 @@ def main() -> int:
         "--layout",
         choices=("grouped", "per-source", "flat"),
         default="grouped",
-        help="group by domain/path (default), allocate a fresh folder per pull, or save at the root",
+        help=(
+            "group by domain/path (default), allocate a fresh folder per pull, or save at the root"
+        ),
     )
     parser.add_argument(
         "--route",

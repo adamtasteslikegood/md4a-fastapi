@@ -76,6 +76,34 @@ jobs:
       - name: Check the md4a command names the server extra
         run: md4a fetch https://example.com/ 2>&1 | grep -F "md4a-fastapi[server]"
 
+  snapshot-cli:
+    # snapshot-cli/ is not part of either distribution, and root pytest does not
+    # collect it. It targets a released md4a-fastapi, so test it against that one.
+    name: Snapshot CLI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: snapshot-cli
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install the pinned release
+        run: >-
+          python -m pip install --upgrade pip &&
+          python -m pip install 'md4a-fastapi[server]==0.2.0' pytest
+      - name: Check md4a is the release, not the checkout
+        run: >-
+          python -c "import md4a, sysconfig;
+          assert md4a.__file__.startswith(sysconfig.get_path('purelib')), md4a.__file__;
+          assert md4a.__version__ == '0.2.0', md4a.__version__"
+      - name: Run the snapshot CLI tests
+        run: python -m pytest -q tests/
+
   package:
     name: Build package
     needs: [lint, test, base-install]
