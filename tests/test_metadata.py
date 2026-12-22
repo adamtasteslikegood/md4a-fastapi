@@ -17,6 +17,7 @@ RECIPE = {"@context": "https://schema.org", "@type": "Recipe", "name": "Tofu scr
 
 PAGE = (
     "<html><head><title>Ignored title element</title>"
+    '<link rel="canonical" href="https://example.org/recipe">'
     '<meta property="og:title" content="OG title">'
     '<meta name="title" content="Page title">'
     '<meta property="og:description" content="OG description">'
@@ -78,6 +79,45 @@ def test_frontmatter_falls_back_to_open_graph_and_omits_missing_fields() -> None
 def test_frontmatter_is_left_out_when_the_page_has_no_metadata() -> None:
     page = "<html><head><title>T</title></head><body><p>x</p></body></html>"
     assert html_to_markdown(page, frontmatter=True, json_ld=True) == html_to_markdown(page)
+
+
+def test_extended_source_is_opt_in_and_survives_body_selection() -> None:
+    page = (
+        '<head><title> A "title"\n---\nextra: no </title>'
+        '<meta property="og:url" content="https://example.org/og">'
+        '<link rel="alternate CANONICAL" href="https://example.org/r?a=1&amp;b=2">'
+        "</head><main><h1>Recipe</h1></main>"
+    )
+    assert html_to_markdown(page, frontmatter=True) == html_to_markdown(page)
+    markdown = html_to_markdown(page, frontmatter="extended", content_selector="main")
+    assert frontmatter_of(markdown) == {
+        "title": 'A "title" --- extra: no',
+        "url": "https://example.org/r?a=1&b=2",
+    }
+    assert markdown.endswith("# Recipe\n")
+
+
+@pytest.mark.parametrize(
+    "href",
+    [
+        "/recipe",
+        "//example.org/",
+        "javascript:alert(1)",
+        "https://user:secret@example.org/",
+        "https://[broken",
+        "https://example.org:99999/",
+        "https://example.org/one&#10;two",
+        "https://example.org/a b",
+        "https://example.org\\evil",
+    ],
+)
+def test_extended_skips_unusable_urls_and_tries_open_graph(href: str) -> None:
+    page = f'<link rel="canonical" href="{href}"><p>Body</p>'
+    assert html_to_markdown(page, frontmatter="extended") == html_to_markdown(page)
+    page += '<meta property="OG:URL" content="https://example.org/fallback">'
+    assert frontmatter_of(html_to_markdown(page, frontmatter="extended")) == {
+        "url": "https://example.org/fallback"
+    }
 
 
 def test_frontmatter_reads_the_whole_document_whatever_the_selectors_keep() -> None:
@@ -212,6 +252,18 @@ def wsgi_page(headers: list[tuple[str, str]] | None = None) -> Callable[..., Any
         return [PAGE.encode()]
 
     return app
+
+
+def test_extended_frontmatter_on_both_adapters() -> None:
+    options = {"frontmatter": "extended", "content_selector": "main", "json_ld": True}
+    with asgi_client(**options) as client:
+        response = client.get("/signed", headers={"Accept": "text/markdown"})
+    assert response.headers["content-signal"] == "ai-train=no"
+    _, markdown = wsgi_call(wsgi_page(), **options)
+    assert markdown == response.text
+    assert frontmatter_of(markdown)["url"] == "https://example.org/recipe"
+    assert frontmatter_of(markdown)["title"] == "Page title"
+    assert json_ld_of(markdown) == [RECIPE]
 
 
 def test_wsgi_middleware_passes_frontmatter_json_ld_and_content_signal() -> None:
@@ -380,3 +432,17 @@ def test_applications_signal_is_cached_as_usual_without_a_fallback() -> None:
     store = MemoryStore()
     wsgi_request(MarkdownForAgentsWSGIMiddleware(app, store=store))
     assert set(store.data) == {"/"}
+
+
+@pytest.mark.parametrize("mode", ["Extended", "true", "", 2, None])
+def test_unknown_frontmatter_modes_are_refused_on_both_adapters(mode: Any) -> None:
+    with pytest.raises(ValueError, match="frontmatter"):
+        MarkdownForAgentsMiddleware(FastAPI(), frontmatter=mode)
+    with pytest.raises(ValueError, match="frontmatter"):
+        MarkdownForAgentsWSGIMiddleware(wsgi_page(), frontmatter=mode)
+
+
+@pytest.mark.parametrize("mode", [True, False, "extended"])
+def test_supported_frontmatter_modes_are_kept(mode: Any) -> None:
+    assert MarkdownForAgentsMiddleware(FastAPI(), frontmatter=mode).frontmatter == mode
+    assert MarkdownForAgentsWSGIMiddleware(wsgi_page(), frontmatter=mode).frontmatter == mode
