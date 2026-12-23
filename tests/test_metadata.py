@@ -424,16 +424,6 @@ def test_wsgi_applications_signal_survives_cache_hits_and_fallback_still_applies
     assert set(store.data) == {"/plain"}
 
 
-def test_applications_signal_is_cached_as_usual_without_a_fallback() -> None:
-    def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[bytes]:
-        start_response("200 OK", [("Content-Type", "text/html"), ("Content-Signal", "ai-train=no")])
-        return [b"<p>page</p>"]
-
-    store = MemoryStore()
-    wsgi_request(MarkdownForAgentsWSGIMiddleware(app, store=store))
-    assert set(store.data) == {"/"}
-
-
 @pytest.mark.parametrize("mode", ["Extended", "true", "", 2, None])
 def test_unknown_frontmatter_modes_are_refused_on_both_adapters(mode: Any) -> None:
     with pytest.raises(ValueError, match="frontmatter"):

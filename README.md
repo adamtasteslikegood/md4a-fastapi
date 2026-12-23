@@ -203,9 +203,8 @@ add_md4a(
   deeply to parse are left out; text that cannot be sent as UTF-8 stays escaped.
 - `content_signal` adds a [Content-Signal](https://contentsignals.org/) header to the
   Markdown responses md4a sends, whether converted, cached, or from a provider. An
-  application response that already has `Content-Signal` keeps its own. **Only when
-  this option is set** does md4a skip storing responses on account of that header.
-  If your app sets policy itself, see [body-only caching](#body-only-caching).
+  application response that already has `Content-Signal` keeps its own and
+  is not stored; see [body-only caching](#body-only-caching).
 
 Frontmatter and JSON-LD are read from the whole document, so `<head>` metadata is
 kept even with `content_selector`. They apply to converted HTML only; provider,
@@ -306,24 +305,27 @@ headers, minus validators such as `ETag` that described the HTML bytes.
 
 ### Body-only caching
 
-With the defaults (`cache_responses=True`, `content_signal=None`), a first conversion
-can carry the application's `Content-Signal: ai-train=no`, `Cache-Control`, and
-`Cache-Tag`. A store hit bypasses the wrapped application and replays **only the
-body**, not those headers. Purging a CDN tag does not invalidate md4a's store:
-the next origin request can refill the CDN with stale Markdown.
+A store keeps **only the body**, so a store hit carries none of the application's
+headers. md4a therefore never stores a response with its own `Content-Signal`,
+`Cache-Control`, or `Cache-Tag`: the application runs for every such request that
+reaches the origin, each response carries those headers, and a page edited before a
+CDN tag purge is fresh on the next request. This applies to both the ASGI and WSGI
+middleware and needs no option.
 
-For changing pages or per-response headers, let the application render on every
-origin request. The same options work on the ASGI and WSGI middleware:
+The cost is one conversion per origin request for those pages. To cache them in
+md4a anyway, set the headers in a middleware outside md4a, which runs on store hits
+too. It cannot refresh the body, so give the store a `ttl`.
+
+Other headers do not stop storing and are missing from store hits. For changing
+pages, or when every response must keep all its headers, convert every request:
 
 ```python
-add_md4a(app, cache_responses=False, content_signal="ai-train=no")
+add_md4a(app, cache_responses=False)
 ```
 
-Use your site's actual policy for the fallback, or omit it if the application
-always sets the header. Start with an empty store or invalidate previous entries:
-disabling writes does not disable reads or providers. If you keep caching, an
-outer middleware can set policy on every response, but it cannot refresh the body.
-Test two successive Markdown requests and another after editing the page.
+Neither rule removes what is already stored: content from a provider, or saved
+before the page set these headers, or by md4a 0.2.0 or earlier, is still served
+without them. Clear a persistent `FileStore` when upgrading or changing these settings.
 
 [Cloudflare's Markdown for Agents](https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/#content-signals-policy)
 preserves an origin policy when converting **HTML**. If the header is absent,
