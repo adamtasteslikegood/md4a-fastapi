@@ -6,4 +6,3 @@ __pycache__/
 .pytest_cache/
 uv.lock
 .DS_Store
-*/.DS_Store
