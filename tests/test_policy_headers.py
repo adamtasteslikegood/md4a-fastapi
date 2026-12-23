@@ -82,7 +82,8 @@ def test_policy_and_caching_headers_are_on_every_markdown_response(
     assert store.data == {}
 
 
-def test_an_edited_page_is_fresh_after_a_cdn_purge(build: Build) -> None:
+def test_edited_tagged_page_is_fresh_on_next_origin_request(build: Build) -> None:
+    # Origin only: what a CDN would refill from after a purge. No CDN is involved here.
     page = {"type": HTML, "headers": [("Cache-Tag", "pages")], "body": "<p>old</p>"}
     fetch = build(page)
     assert "old" in fetch()[1]
