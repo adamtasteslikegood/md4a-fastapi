@@ -10,8 +10,10 @@ from ._negotiation import (
     HTML_REPRESENTATION_HEADERS,
     MARKDOWN_CONTENT_TYPE,
     NEGOTIATED_MEDIA_TYPES,
+    Frontmatter,
     accepts_markdown,
     checked_content_signal,
+    checked_frontmatter,
     declared_charset,
     html_to_markdown,
     media_type,
@@ -149,7 +151,7 @@ class MarkdownForAgentsWSGIMiddleware:
         strip_selectors: Sequence[str] = (),
         escape_misc: bool = False,
         literal_selectors: Sequence[str] = (),
-        frontmatter: bool = False,
+        frontmatter: Frontmatter = False,
         json_ld: bool = False,
         content_signal: str | None = None,
         vary_html: bool = True,
@@ -164,7 +166,7 @@ class MarkdownForAgentsWSGIMiddleware:
         self.strip_selectors = tuple(strip_selectors)
         self.escape_misc = escape_misc
         self.literal_selectors = tuple(literal_selectors)
-        self.frontmatter = frontmatter
+        self.frontmatter = checked_frontmatter(frontmatter)
         self.json_ld = json_ld
         self.content_signal = checked_content_signal(content_signal)
         self.vary_html = vary_html
