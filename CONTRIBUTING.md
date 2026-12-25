@@ -109,7 +109,9 @@ requirement: publishing needs the commit to be on `main` first.
 
 The read-only workflow also runs on PR edits so retargeting to `main` is
 covered. Invalid candidates fail rather than skip (skipped jobs can satisfy
-a required check). It runs the checker from `dev` and reads files at the PR
-event's head and base SHAs, not the synthetic merge commit. Review workflow
-changes carefully: the PR can change its own workflow, and selecting GitHub
-Actions as the source doesn't pin the workflow file or verify the release cut.
+a required check). It reads files at the PR event's head and base SHAs, not
+the synthetic merge commit. The workflow pins the checker by Git blob ID so
+moving `dev` can't change the checker on a rerun. When editing the checker,
+update `CHECKER_BLOB` with `git hash-object .github/scripts/release_policy.py`.
+Review both changes together: the PR can change its own workflow, and selecting
+GitHub Actions as the source doesn't pin the workflow or verify the release cut.

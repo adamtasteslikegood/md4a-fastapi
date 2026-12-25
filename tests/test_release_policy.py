@@ -17,6 +17,12 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
+def test_workflow_pins_the_reviewed_checker():
+    workflow = SCRIPT.parents[1] / "workflows/release-policy.yml"
+    blob = git("hash-object", str(SCRIPT))
+    assert f"CHECKER_BLOB: {blob}" in workflow.read_text()
+
+
 def snapshot():
     git("add", ".")
     return git("write-tree")

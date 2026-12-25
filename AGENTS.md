@@ -150,8 +150,10 @@ Required GitHub checks are:
 - `ci.yml` runs on PRs and pushes to `main` and `dev`, and on manual dispatch. It checks
   Ruff lint/format, tests Python 3.11–3.14, builds wheel/sdist artifacts, and runs Twine.
 - `release-policy.yml` runs `Release policy (main)` only on PRs to `main`, including
-  edits. Keep it read-only, with no job conditions or path filters. Run the checker
-  from `dev` against Git blobs at the event head/base SHAs, never import PR code.
+  edits. Keep it read-only, with no job conditions or path filters. Run the pinned
+  checker against Git blobs at the event head/base SHAs; never import PR code.
+  When changing the checker, update `CHECKER_BLOB` in the workflow with the output
+  of `git hash-object .github/scripts/release_policy.py` and review both together.
   After a successful release PR run, require it only in `protect main` as described
   in CONTRIBUTING.md. Do not require a `pypi` deployment before merging.
 - `codeql.yml` scans PRs and pushes to `main` and `dev`, runs weekly, and supports manual

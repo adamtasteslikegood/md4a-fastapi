@@ -13,18 +13,22 @@ jobs:
     name: Release policy (main)
     runs-on: ubuntu-latest
     steps:
-      - name: Get the checker from dev and fetch all branches and tags
-        uses: actions/checkout@v7
+      - name: Check out the PR base and fetch all branches and tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: refs/heads/dev
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.13"
       - name: Install the Markdown parser
         run: >-
           python -I -m pip install --only-binary=:all: 'markdown-it-py>=3,<5'
       - name: Validate release metadata at the PR head against its base
-        run: python -I .github/scripts/release_policy.py
+        env:
+          CHECKER_BLOB: e1c635b986a337d0c888ef28400127a919647022
+        run: |
+          git cat-file blob "$CHECKER_BLOB" > "$RUNNER_TEMP/release_policy.py"
+          python -I "$RUNNER_TEMP/release_policy.py"
