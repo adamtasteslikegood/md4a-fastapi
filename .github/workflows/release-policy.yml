@@ -1,0 +1,30 @@
+name: Release policy
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  release-policy:
+    name: Release policy (main)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the checker from dev and fetch all branches and tags
+        uses: actions/checkout@v7
+        with:
+          ref: refs/heads/dev
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install the Markdown parser
+        run: >-
+          python -I -m pip install --only-binary=:all: 'markdown-it-py>=3,<5'
+      - name: Validate release metadata at the PR head against its base
+        run: python -I .github/scripts/release_policy.py

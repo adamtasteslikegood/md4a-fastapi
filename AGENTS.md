@@ -131,8 +131,8 @@ redirects, allowlists, size limits, error paths, and storage behavior.
 
 ## Git and pull requests
 
-`main` is protected. Work on `feat/`, `fix/`, `docs/`, or `chore/` branches and open
-a pull request; do not push directly to `main`. Use focused conventional-style
+Work on `feat/`, `fix/`, `docs/`, or `chore/` branches and open a pull request to
+`dev` (default). Reserve protected `main` for release PRs. Use focused conventional-style
 commits and a conventional-style PR title. Resolve every review finding by fixing
 it, technically rebutting it, or explicitly escalating it. Resolve review threads
 before merge and delete merged feature branches.
@@ -149,6 +149,11 @@ Required GitHub checks are:
 
 - `ci.yml` runs on PRs and pushes to `main` and `dev`, and on manual dispatch. It checks
   Ruff lint/format, tests Python 3.11–3.14, builds wheel/sdist artifacts, and runs Twine.
+- `release-policy.yml` runs `Release policy (main)` only on PRs to `main`, including
+  edits. Keep it read-only, with no job conditions or path filters. Run the checker
+  from `dev` against Git blobs at the event head/base SHAs, never import PR code.
+  After a successful release PR run, require it only in `protect main` as described
+  in CONTRIBUTING.md. Do not require a `pypi` deployment before merging.
 - `codeql.yml` scans PRs and pushes to `main` and `dev`, runs weekly, and supports manual
   dispatch.
 - `dependabot.yml` checks pip and GitHub Actions dependencies every Monday.
@@ -170,10 +175,12 @@ Before a release:
 1. Confirm the PyPI Trusted Publishers for both `md4a-fastapi` and `md4a` match owner
    `adamtasteslikegood`, repository `md4a-fastapi`, workflow `publish.yml`, and
    environment `pypi`.
-2. In a `release/vX.Y.Z` pull request, set `__version__` in `md4a/__init__.py` (the
+2. Cut `release/vX.Y.Z` from reviewed `dev` in this repository for a PR to `main`.
+   Choose a version higher than `main` with neither `vX.Y.Z` nor `X.Y.Z` tagged.
+   Set `__version__` in `md4a/__init__.py` (the
    build reads the version from there), set the same version and `==X.Y.Z` pins in
    `meta/md4a/pyproject.toml`, and move the `CHANGELOG.md` `Unreleased` entries
-   under a dated `## [X.Y.Z]` heading.
+   under `## [X.Y.Z] - YYYY-MM-DD` (UTC yesterday, today or tomorrow).
 3. Run the complete local suite and confirm required PR checks and security scans.
 4. Merge through protected `main`, then publish a GitHub Release with a new tag
    `vX.Y.Z` targeting `main`. `publish.yml` rejects commits not on `main` and tags

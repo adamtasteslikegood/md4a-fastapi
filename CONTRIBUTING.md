@@ -65,8 +65,8 @@ python -m pip install build twine
 - Resolve review conversations before merge.
 - Use a Conventional Commit-style title such as `feat:`, `fix:`, `docs:`, or `chore:`.
 
-Maintainers use squash merges so the pull request title becomes the commit on
-`main`.
+Target `dev` (the default branch) for ordinary changes. Reserve `main` for
+release pull requests.
 
 ## Releases
 
@@ -75,13 +75,18 @@ as part of each pull request.
 
 To release, a maintainer:
 
-1. Opens a `release/vX.Y.Z` pull request to `main` that sets `__version__` in
-   `md4a/__init__.py`, sets the same version and `==X.Y.Z` pins in
-   `meta/md4a/pyproject.toml` (a test fails if they differ), and moves the
-   `Unreleased` entries under a dated `## [X.Y.Z]` heading.
-2. Merges it once CI is green.
-3. Publishes a GitHub release whose new tag `vX.Y.Z` targets `main`, using the
-   changelog section as the release notes.
+1. Cuts `release/vX.Y.Z` from reviewed `dev` in this repository and opens a
+   pull request to `main`. Choose a numeric version higher than `main` with no
+   leading zeroes and no existing `vX.Y.Z` or `X.Y.Z` tag. Set `__version__` in
+   `md4a/__init__.py`, set the same version and exact dependency and extra pins
+   in `meta/md4a/pyproject.toml`, and move the `Unreleased` entries under
+   `## [X.Y.Z] - YYYY-MM-DD`. Use yesterday, today or tomorrow in UTC.
+2. Reviews the release diff and merges once checks pass. Recheck the date
+   and tag before merging: the check runs at PR event time, not continuously,
+   and doesn't reserve a tag or check PyPI.
+3. Publishes a GitHub release whose new tag `vX.Y.Z` targets the exact merged
+   commit on `main` (not the default `dev`), using the changelog section as
+   the release notes.
 4. Approves the `pypi` environment deployment after checking the built
    `release-distributions` artifact.
 
@@ -91,3 +96,20 @@ workflow refuses a commit that is not on `main` and a tag that does not match
 `pypi` GitHub environment.
 
 Do not add API tokens to the repository or workflow files.
+
+### Enabling the main-only release check
+
+After the workflow lands on `dev`, let **Release policy (main)** succeed on
+the first real release PR to `main`. It won't run on a PR to `dev`. Within
+seven days of success, go to **Settings → Rules → Rulesets → protect main**
+and require that exact check from **GitHub Actions**, keeping the branch
+up-to-date requirement. Don't add it to the shared `main + default` ruleset.
+Keep `pypi` approval in the publish workflow, not as a pre-merge deployment
+requirement: publishing needs the commit to be on `main` first.
+
+The read-only workflow also runs on PR edits so retargeting to `main` is
+covered. Invalid candidates fail rather than skip (skipped jobs can satisfy
+a required check). It runs the checker from `dev` and reads files at the PR
+event's head and base SHAs, not the synthetic merge commit. Review workflow
+changes carefully: the PR can change its own workflow, and selecting GitHub
+Actions as the source doesn't pin the workflow file or verify the release cut.
