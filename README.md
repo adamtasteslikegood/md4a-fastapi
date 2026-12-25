@@ -188,19 +188,44 @@ add_md4a(
   `<meta name="description">` win over `og:title` and `og:description`, and `image`
   comes from `og:image`. Only fields with a value are written, and there is no block
   when none are. Values are quoted, so page text cannot add YAML keys.
+- `frontmatter="extended"` keeps those fields and falls back to `<title>` when
+  neither title meta tag has a value. It adds `url` from the first usable
+  `<link rel="canonical" href="…">`, then `og:url`. Only absolute HTTP(S) URLs
+  without embedded credentials are considered. No request URL is inferred and
+  relative links in the body are not rewritten. Treat the URL as page metadata,
+  not as a trusted destination. This mode extends Cloudflare's three fields.
+  Stored Markdown is keyed by path and query, not by this setting: when you change
+  `frontmatter`, start with an empty store or invalidate its entries, or hits keep
+  the previous frontmatter (see [body-only caching](#body-only-caching)).
 - `json_ld=True` ends the Markdown with each valid
   `<script type="application/ld+json">` block from the page, such as Recipe or Article
   schema, as a fenced `json` block. Invalid JSON, `NaN`/`Infinity`, and data nested too
   deeply to parse are left out; text that cannot be sent as UTF-8 stays escaped.
 - `content_signal` adds a [Content-Signal](https://contentsignals.org/) header to the
   Markdown responses md4a sends, whether converted, cached, or from a provider. An
-  application response that already has `Content-Signal` keeps its own, and is not
-  stored, since the store keeps only the body and a cache hit would otherwise get
-  the fallback. Cloudflare's default is `ai-train=yes, search=yes, ai-input=yes`.
+  application response that already has `Content-Signal` keeps its own. **Only when
+  this option is set** does md4a skip storing responses on account of that header.
+  If your app sets policy itself, see [body-only caching](#body-only-caching).
 
 Frontmatter and JSON-LD are read from the whole document, so `<head>` metadata is
 kept even with `content_selector`. They apply to converted HTML only; provider,
 cached, and application-authored Markdown is served as it is.
+
+For example, with `frontmatter="extended"`, a saved response can identify its
+source even when the HTTP headers are gone:
+
+```markdown
+---
+title: "Momos"
+url: "https://example.org/recipes/momos"
+---
+
+# Momos
+```
+
+Keep usage policy in the `Content-Signal` HTTP header. For a context budget,
+count the final Markdown with the target model's tokenizer. Neither value is a
+standard YAML field in Cloudflare's format.
 
 ## Flask and other WSGI applications
 
@@ -278,6 +303,32 @@ to responses it does not convert.
 
 md4a sets no `Cache-Control`; converted responses keep the application's caching
 headers, minus validators such as `ETag` that described the HTML bytes.
+
+### Body-only caching
+
+With the defaults (`cache_responses=True`, `content_signal=None`), a first conversion
+can carry the application's `Content-Signal: ai-train=no`, `Cache-Control`, and
+`Cache-Tag`. A store hit bypasses the wrapped application and replays **only the
+body**, not those headers. Purging a CDN tag does not invalidate md4a's store:
+the next origin request can refill the CDN with stale Markdown.
+
+For changing pages or per-response headers, let the application render on every
+origin request. The same options work on the ASGI and WSGI middleware:
+
+```python
+add_md4a(app, cache_responses=False, content_signal="ai-train=no")
+```
+
+Use your site's actual policy for the fallback, or omit it if the application
+always sets the header. Start with an empty store or invalidate previous entries:
+disabling writes does not disable reads or providers. If you keep caching, an
+outer middleware can set policy on every response, but it cannot refresh the body.
+Test two successive Markdown requests and another after editing the page.
+
+[Cloudflare's Markdown for Agents](https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/#content-signals-policy)
+preserves an origin policy when converting **HTML**. If the header is absent,
+its converter adds `ai-train=yes, search=yes, ai-input=yes`. This is not a default
+for Markdown already served by md4a. Do not rely on the CDN to add a policy.
 
 ### Cloudflare
 
