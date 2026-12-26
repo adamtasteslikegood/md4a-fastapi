@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Changed
 
 - Both middlewares no longer store a response that has its own `Content-Signal`,
@@ -93,6 +95,7 @@ First release.
   base install.
 - Python 3.11 to 3.14. Typed (`py.typed`).
 
-[Unreleased]: https://github.com/adamtasteslikegood/md4a-fastapi/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/adamtasteslikegood/md4a-fastapi/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/adamtasteslikegood/md4a-fastapi/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/adamtasteslikegood/md4a-fastapi/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/adamtasteslikegood/md4a-fastapi/releases/tag/v0.1.0
