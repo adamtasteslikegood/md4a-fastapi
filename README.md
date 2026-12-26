@@ -129,7 +129,7 @@ middleware **after** `add_md4a(app)` so it wraps md4a. Cache hits and provider
 responses skip the wrapped application; stores hold Markdown text only, not
 response headers. Use caching for public, non-personalized content, and keep
 authentication outside md4a: route-level authentication does not run on these
-shortcuts. See [middleware ordering](QUICKSTART.md#middleware-ordering-and-response-headers).
+shortcuts. See [middleware ordering](https://github.com/adamtasteslikegood/md4a-fastapi/blob/main/QUICKSTART.md#middleware-ordering-and-response-headers).
 
 ### Converting only the content
 
@@ -425,7 +425,8 @@ The client refuses destinations that are, or resolve to, loopback, private,
 link-local, or other non-public addresses, on the first request and on every
 redirect, and connects to the address it checked. This applies to allowlisted hosts
 too. Behind an environment proxy the proxy resolves names, so only literal addresses
-and hosts that bypass the proxy are checked; see [SECURITY.md](SECURITY.md). For local development, pass `allow_private_addresses=True` to
+and hosts that bypass the proxy are checked; see [SECURITY.md](https://github.com/adamtasteslikegood/md4a-fastapi/blob/main/SECURITY.md).
+For local development, pass `allow_private_addresses=True` to
 `MarkdownForAgentsClient`, `--allow-private-addresses` to `md4a fetch`, or set
 `MD4A_ALLOW_PRIVATE_ADDRESSES` for the service.
 
@@ -434,9 +435,9 @@ untrusted users. An unrestricted URL-fetching endpoint can create an SSRF risk.
 
 ## Documentation
 
-- [Quick start](QUICKSTART.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
+- [Quick start](https://github.com/adamtasteslikegood/md4a-fastapi/blob/main/QUICKSTART.md)
+- [Contributing](https://github.com/adamtasteslikegood/md4a-fastapi/blob/main/CONTRIBUTING.md)
+- [Security policy](https://github.com/adamtasteslikegood/md4a-fastapi/blob/main/SECURITY.md)
 
 ## Project scope
 
@@ -447,4 +448,4 @@ converted Markdown is identical to a publisher-authored agent representation.
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+Licensed under the [MIT License](https://github.com/adamtasteslikegood/md4a-fastapi/blob/main/LICENSE).
