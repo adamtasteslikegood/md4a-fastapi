@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from email.message import Message as EmailMessage
 from typing import Any, Literal
 from urllib.parse import urlsplit
@@ -37,6 +37,10 @@ HTML_REPRESENTATION_HEADERS = frozenset(
         "trailer",
     }
 )
+
+# Usage policy and shared-cache instructions. They belong to every response for a
+# page, and a store keeps bodies only, so a response with one is not stored.
+UNSTORABLE_HEADERS = frozenset({"content-signal", "cache-control", "cache-tag"})
 
 MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8"
 
@@ -75,6 +79,11 @@ def checked_content_signal(value: str | None) -> str | None:
     if value is not None and any(char in value for char in "\r\n\0"):
         raise ValueError("content_signal must be a single header line")
     return value
+
+
+def body_alone_is_enough(header_names: Iterable[str]) -> bool:
+    """Whether a later store hit, which has only the body, could stand in for a response."""
+    return UNSTORABLE_HEADERS.isdisjoint(name.lower() for name in header_names)
 
 
 # Media types md4a negotiates between: a response of either type is one

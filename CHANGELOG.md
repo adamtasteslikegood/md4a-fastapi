@@ -7,6 +7,18 @@ the API.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Changed
+
+- Both middlewares no longer store a response that has its own `Content-Signal`,
+  `Cache-Control`, or `Cache-Tag`. Stores keep only the body, so repeated Markdown
+  requests lost those headers, and a CDN purge by tag could be refilled with old
+  Markdown. Such pages are now converted on every request that reaches the
+  application; set the headers in a middleware outside md4a to keep caching them.
+  Clear a persistent `FileStore` when upgrading: entries already in it are still
+  served without the headers. (#61)
+
 ### Added
 
 - Set `frontmatter="extended"` on ASGI or WSGI conversions to include a publisher's
@@ -83,6 +95,7 @@ First release.
   base install.
 - Python 3.11 to 3.14. Typed (`py.typed`).
 
-[Unreleased]: https://github.com/adamtasteslikegood/md4a-fastapi/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/adamtasteslikegood/md4a-fastapi/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/adamtasteslikegood/md4a-fastapi/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/adamtasteslikegood/md4a-fastapi/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/adamtasteslikegood/md4a-fastapi/releases/tag/v0.1.0
