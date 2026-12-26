@@ -12,6 +12,7 @@ from ._negotiation import (
     NEGOTIATED_MEDIA_TYPES,
     Frontmatter,
     accepts_markdown,
+    body_alone_is_enough,
     checked_content_signal,
     checked_frontmatter,
     declared_charset,
@@ -128,7 +129,9 @@ class MarkdownForAgentsWSGIMiddleware:
 
     Only successful HTML and Markdown responses are buffered, up to max_html_bytes.
     Other responses, bodies over that limit, and applications that use the legacy
-    ``write()`` callable are passed through unconverted and uncached.
+    ``write()`` callable are passed through unconverted and uncached. Responses with
+    their own Content-Signal, Cache-Control, or Cache-Tag are never stored, because
+    a cache hit could not repeat those headers.
 
     Stores contain only content: security/auth middleware must wrap this middleware
     to run on cache hits and provider responses as well as converted responses.
@@ -309,13 +312,11 @@ class MarkdownForAgentsWSGIMiddleware:
     def _may_cache(self, headers: HeaderList) -> bool:
         """Whether a response may go in the store, which keeps its body only.
 
-        A response with its own Content-Signal is not stored when content_signal
-        is set: a cache hit would otherwise get the fallback instead of the
-        application's policy.
+        A response with its own Content-Signal, Cache-Control, or Cache-Tag is not
+        stored: a store hit would be sent without the application's policy, and a
+        CDN purge by tag would not reach it.
         """
-        if not self.cache_responses:
-            return False
-        return self.content_signal is None or not _values(headers, "content-signal")
+        return self.cache_responses and body_alone_is_enough(name for name, _ in headers)
 
     def _start_markdown(
         self, start_response: StartResponse, content: str, status: str, headers: HeaderList

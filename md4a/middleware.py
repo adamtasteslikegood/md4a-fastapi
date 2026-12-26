@@ -12,6 +12,7 @@ from ._negotiation import (
     NEGOTIATED_MEDIA_TYPES,
     Frontmatter,
     accepts_markdown,
+    body_alone_is_enough,
     checked_content_signal,
     checked_frontmatter,
     declared_charset,
@@ -69,6 +70,8 @@ class MarkdownForAgentsMiddleware:
 
     Cached content is served until the store drops it; give the store a ttl to
     refresh it, or pass cache_responses=False to stop writing responses to the store.
+    Responses with their own Content-Signal, Cache-Control, or Cache-Tag are never
+    stored, because a cache hit could not repeat those headers.
 
     Conversion preserves response headers except metadata tied to the HTML bytes.
     Stores contain only content: security/auth middleware must wrap this middleware
@@ -232,14 +235,13 @@ class MarkdownForAgentsMiddleware:
     def _may_cache(self, raw_headers: list[tuple[bytes, bytes]]) -> bool:
         """Whether a response may go in the store, which keeps its body only.
 
-        A response with its own Content-Signal is not stored when content_signal
-        is set: a cache hit would otherwise get the fallback instead of the
-        application's policy.
+        A response with its own Content-Signal, Cache-Control, or Cache-Tag is not
+        stored: a store hit would be sent without the application's policy, and a
+        CDN purge by tag would not reach it.
         """
-        if not self.cache_responses:
-            return False
-        own_signal = any(name.lower() == b"content-signal" for name, _ in raw_headers)
-        return self.content_signal is None or not own_signal
+        return self.cache_responses and body_alone_is_enough(
+            name.decode("latin-1") for name, _ in raw_headers
+        )
 
     async def _send_markdown(
         self,

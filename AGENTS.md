@@ -102,7 +102,9 @@ redirects, allowlists, size limits, error paths, and storage behavior.
   merge `Vary`, recalculate content headers, and discard HTML-specific validators,
   digests, and range metadata. Pass encoded, partial, and trailer-bearing responses
   through unchanged, including their original ASGI messages.
-- Content stores do not persist response headers. Register security/CORS/auth
+- Content stores do not persist response headers, so responses with their own
+  `Content-Signal`, `Cache-Control`, or `Cache-Tag` are never stored
+  (`UNSTORABLE_HEADERS` in `md4a/_negotiation.py`). Register security/CORS/auth
   middleware outside md4a so it runs on cache/provider shortcuts; route-level auth
   is bypassed on those paths. Restrict path/query-keyed caches to public content.
 - Keep redirect validation active before each outbound request.

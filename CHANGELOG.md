@@ -7,6 +7,16 @@ the API.
 
 ## [Unreleased]
 
+### Changed
+
+- Both middlewares no longer store a response that has its own `Content-Signal`,
+  `Cache-Control`, or `Cache-Tag`. Stores keep only the body, so repeated Markdown
+  requests lost those headers, and a CDN purge by tag could be refilled with old
+  Markdown. Such pages are now converted on every request that reaches the
+  application; set the headers in a middleware outside md4a to keep caching them.
+  Clear a persistent `FileStore` when upgrading: entries already in it are still
+  served without the headers. (#61)
+
 ### Added
 
 - Set `frontmatter="extended"` on ASGI or WSGI conversions to include a publisher's
