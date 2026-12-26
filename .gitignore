@@ -1,7 +1,13 @@
 .env
+*env
+.env*
+!*env.example
+*.DS_Store
 .venv/
 .md4a-cache/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 uv.lock
+*.swp
+
