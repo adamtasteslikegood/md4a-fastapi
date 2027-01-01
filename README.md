@@ -188,9 +188,10 @@ add_md4a(
   `<meta name="description">` win over `og:title` and `og:description`, and `image`
   comes from `og:image`. Only fields with a value are written, and there is no block
   when none are. Values are quoted, so page text cannot add YAML keys.
-- `frontmatter="extended"` keeps those fields and falls back to `<title>` when
-  neither title meta tag has a value. It adds `url` from the first usable
-  `<link rel="canonical" href="…">`, then `og:url`. Only absolute HTTP(S) URLs
+- `frontmatter="extended"` keeps those fields and falls back to an HTML `<title>` when neither
+  title meta tag has a value. A title directly inside `<head>` is preferred; otherwise
+  it uses the first title outside SVG or MathML. It adds `url` from the
+  first usable `<link rel="canonical" href="…">`, then `og:url`. Only absolute HTTP(S) URLs
   without embedded credentials are considered. No request URL is inferred and
   relative links in the body are not rewritten. Treat the URL as page metadata,
   not as a trusted destination. This mode extends Cloudflare's three fields.
